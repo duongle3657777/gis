@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bản đồ điểm ngập và tuyến tránh · Nghĩa Đô</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand-mark" aria-hidden="true">GIS</div>
+    <div>
+      <h1>Bản đồ điểm ngập &amp; tuyến tránh</h1>
+      <p>Hoàng Quốc Việt, Nghĩa Đô, Hà Nội · Dữ liệu đường OpenStreetMap</p>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="section-heading">
+        <span class="section-number" aria-hidden="true">1</span>
+        <h2>Thiết lập hành trình</h2>
+      </div>
+      <p class="hint">Chọn từng bước bên dưới, sau đó nhấp vị trí tương ứng trên bản đồ.</p>
+      <div class="mode-list" aria-label="Chế độ đặt điểm">
+        <button id="mode-origin" type="button" class="mode-button selected" aria-pressed="true">
+          <span class="mode-badge" aria-hidden="true">A</span>
+          <span class="mode-copy"><strong>Điểm xuất phát</strong><small>Chọn nơi bắt đầu hành trình</small></span>
+        </button>
+        <button id="mode-destination" type="button" class="mode-button" aria-pressed="false">
+          <span class="mode-badge" aria-hidden="true">B</span>
+          <span class="mode-copy"><strong>Điểm đến</strong><small>Chọn nơi bạn muốn đến</small></span>
+        </button>
+        <button id="mode-flood" type="button" class="mode-button" aria-pressed="false">
+          <span class="mode-badge" aria-hidden="true">!</span>
+          <span class="mode-copy"><strong>Điểm ngập giả định</strong><small>Thêm một hoặc nhiều vị trí ngập</small></span>
+        </button>
+      </div>
+
+      <div class="location-summary" aria-label="Trạng thái các vị trí">
+        <div class="location-item" id="origin-summary" data-ready="false">
+          <span class="location-symbol" aria-hidden="true">A</span><span>Điểm xuất phát</span>
+          <strong class="location-state" id="origin-state">Chưa đặt</strong>
+        </div>
+        <div class="location-item" id="destination-summary" data-ready="false">
+          <span class="location-symbol" aria-hidden="true">B</span><span>Điểm đến</span>
+          <strong class="location-state" id="destination-state">Chưa đặt</strong>
+        </div>
+        <div class="location-item" id="flood-summary" data-ready="false">
+          <span class="location-symbol" aria-hidden="true">!</span><span>Điểm ngập</span>
+          <strong class="location-state" id="flood-state">Chưa thêm</strong>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="radius">Bán kính ảnh hưởng mỗi điểm ngập</label>
+        <div class="input-wrap">
+          <input id="radius" type="number" min="10" max="1000" step="10" value="100">
+          <span class="input-unit" aria-hidden="true">m</span>
+        </div>
+        <span class="field-note">Hệ thống tự cộng thêm vùng đệm an toàn 25 m.</span>
+      </div>
+
+      <div class="actions">
+        <button id="find-routes" type="button" class="primary">Tìm tuyến an toàn</button>
+        <button id="clear-floods" type="button" class="danger">Xóa điểm ngập</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Đang tải bản đồ…</p>
+
+      <section class="results" aria-labelledby="results-title">
+        <div class="results-heading">
+          <span class="section-number" aria-hidden="true">2</span>
+          <h2 id="results-title">Tuyến đường đề xuất</h2>
+        </div>
+        <div id="route-controls" class="route-controls" hidden>
+          <p class="small">Chọn tuyến muốn xem; mặc định chỉ hiện tuyến gốc và phương án ngắn nhất để tránh chồng lấp. Tuyến được lọc quay đầu/vết đi lặp; phương án an toàn ưu tiên quãng đường ngắn nhất, các tuyến sau ưu tiên khác biệt hình học.</p>
+          <button id="show-all-routes" type="button">Hiện tất cả tuyến</button>
+          <button id="show-best-routes" type="button">Chỉ tuyến gốc + tốt nhất</button>
+        </div>
+        <div id="results" class="small">Đặt A, B và ít nhất một điểm ngập để xem tuyến gợi ý.</div>
+      </section>
+
+      <p class="small">
+        Điểm ngập là giả định để minh họa, không phải cảnh báo thời gian thực. Tuyến đường phụ thuộc dữ liệu OpenStreetMap và dịch vụ công khai.
+      </p>
+    </aside>
+
+    <section class="map-panel" aria-label="Bản đồ khu vực Nghĩa Đô">
+      <div class="map-help">
+        <span class="map-help-label">THAO TÁC TRÊN BẢN ĐỒ</span>
+        <span id="map-help-text">Chọn điểm A bên trái, sau đó nhấp lên bản đồ để đặt vị trí.</span>
+      </div>
+      <details class="map-legend">
+        <summary>Chú giải bản đồ</summary>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch"></span>Tuyến gốc thông thoáng</div>
+          <div class="legend-item"><span class="swatch blocked"></span>Tuyến gốc bị ngập · không nên đi</div>
+          <div class="legend-item"><span class="swatch alt-1"></span>Tuyến tránh 1</div>
+          <div class="legend-item"><span class="swatch alt-2"></span>Tuyến tránh 2</div>
+          <div class="legend-item"><span class="swatch alt-3"></span>Tuyến tránh 3</div>
+          <div class="legend-item"><span class="swatch flood"></span>Điểm/vùng ngập giả định</div>
+        </div>
+      </details>
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
